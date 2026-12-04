@@ -1,0 +1,22 @@
+name: Verify public downloads
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download as a player and compare both SHA-256 digests
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" -o latest.json
+          for file in BuracoDeyriya-Android.apk BuracoDeyriya-Windows.zip; do
+            expected=$(jq -er --arg name "$file" '.assets[] | select(.name==$name) | .digest | sub("^sha256:";"")' latest.json)
+            curl -fLsS --retry 3 "https://github.com/$REPO/releases/latest/download/$file" -o "$file"
+            echo "$expected  $file" | sha256sum -c -
+          done
