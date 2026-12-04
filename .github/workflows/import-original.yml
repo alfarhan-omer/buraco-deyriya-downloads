@@ -1,0 +1,20 @@
+name: Import original 0.2.0 downloads
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy and verify original public installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 'https://drive.usercontent.google.com/download?id=1dBOgG7CCvLsf95S8To4VDJAkFqCQ8uhc&export=download&confirm=t' -o BuracoDeyriya-Android.apk
+          curl -fLsS --retry 3 'https://drive.usercontent.google.com/download?id=1tm5Km8Rj8jUBbSaGOhDjHfc7-kfevapJ&export=download&confirm=t' -o BuracoDeyriya-Windows.zip
+          echo '59d6a8a8464e26faa95f365e0425da99f407098498ccdd470b7e0716852a688c  BuracoDeyriya-Android.apk' | sha256sum -c -
+          echo '2cdc57cc401a4a6552fc1eccfd9ce1ecaace0db20e9fc6cc319fa9a020a220fb  BuracoDeyriya-Windows.zip' | sha256sum -c -
+          test "$(gh release view v0.2.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v0.2.0 BuracoDeyriya-Android.apk BuracoDeyriya-Windows.zip
